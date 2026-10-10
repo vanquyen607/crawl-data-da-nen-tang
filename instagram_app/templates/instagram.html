@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instagram Scraper - Data Scraper</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="/"><i class="bi bi-database-gear"></i> Data Scraper</a>
+      <button class="nav-mobile-toggle" onclick="toggleNav()"><i class="bi bi-list"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Trang chủ</a></li>
+        <li><a href="/tiktok">TikTok</a></li>
+        <li><a href="/instagram" class="active">Instagram</a></li>
+        <li><a href="/google">Google</a></li>
+        <li><a href="/maps">Maps</a></li>
+        <li><a href="/facebook">Facebook</a></li>
+        <li><a href="/tools"><i class="bi bi-tools"></i> Tools</a></li>
+        <li><a href="/scheduler"><i class="bi bi-clock-history"></i> Lịch</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sub-nav">
+    <div class="sub-inner">
+      <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+      <div class="sub-actions">
+        <span class="sub-title"><i class="bi bi-instagram" style="color:#e4405f;"></i> Instagram</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <div class="page-header">
+        <h1>Instagram Scraper</h1>
+        <p>Thu thập dữ liệu từ Instagram theo hashtag hoặc profile</p>
+        <div class="alert" style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:12px;padding:16px;margin-top:16px;">
+          <strong><i class="bi bi-info-circle"></i> Yêu cầu đăng nhập:</strong>
+          Instagram yêu cầu tài khoản để scrape. Nhập thông tin bên dưới.
+        </div>
+      </div>
+      <div class="tile-grid tile-grid-2" style="gap:56px;">
+        <div class="form-section">
+          <div class="d-flex gap-2 mb-4" id="modeToggle">
+            <button class="btn btn-pill" data-mode="hashtag" onclick="setMode('hashtag')"><i class="bi bi-hash"></i> Hashtag</button>
+            <button class="btn btn-pill-outline" data-mode="profile" onclick="setMode('profile')"><i class="bi bi-person"></i> Profile</button>
+          </div>
+
+          <form method="POST" onsubmit="startCrawl()">
+            <input type="hidden" name="mode" id="mode" value="hashtag">
+            <div class="mb-3">
+              <label class="form-label" for="ig_username"><i class="bi bi-person-circle"></i> Tên đăng nhập</label>
+              <input type="text" class="form-control" id="ig_username" name="ig_username"
+                     placeholder="Instagram username" value="{{ request.form.get('ig_username', '') }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="ig_password"><i class="bi bi-lock"></i> Mật khẩu</label>
+              <input type="password" class="form-control" id="ig_password" name="ig_password"
+                     placeholder="Instagram password" value="{{ request.form.get('ig_password', '') }}" required>
+            </div>
+            <hr style="margin:20px 0;border-color:var(--divider-soft);">
+            <div class="mb-3" id="hashtagGroup">
+              <label class="form-label" for="hashtag"><i class="bi bi-hash"></i> Nhập Hashtag</label>
+              <input type="text" class="form-control" id="hashtag" name="hashtag"
+                     placeholder="VD: travel, food, photography..."
+                     value="{{ request.form.get('hashtag', '') }}">
+              <div class="form-text">Không cần dấu # ở đầu</div>
+            </div>
+            <div class="mb-3" id="usernameGroup" style="display:none;">
+              <label class="form-label" for="username"><i class="bi bi-at"></i> Nhập Username</label>
+              <input type="text" class="form-control" id="username" name="username"
+                     placeholder="VD: nasa, natgeo..."
+                     value="{{ request.form.get('username', '') }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="max_items"><i class="bi bi-sort-numeric-up"></i> Số lượng bài viết</label>
+              <input type="number" class="form-control" id="max_items" name="max_items" value="50" min="1" max="200">
+              <div class="form-text">Tối đa 200 bài</div>
+            </div>
+            <button type="submit" class="btn btn-pill w-100" id="submitBtn">
+              <i class="bi bi-cloud-download"></i> Bắt đầu thu thập
+            </button>
+          </form>
+        </div>
+
+        <div>
+          {% if error %}
+            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ error }}</div>
+          {% endif %}
+
+          {% if task_id %}
+            <div class="result-card" id="progressCard">
+              <h5 style="margin-bottom:16px;"><i class="bi bi-instagram" style="color:#e4405f;"></i> {{ label }}</h5>
+              <div class="progress" style="height:6px;background:var(--divider-soft);">
+                <div class="progress-bar" id="progBar" style="width:0%;background:var(--primary);"></div>
+              </div>
+              <p style="margin-top:12px;font-size:16px;" id="progMsg">Đang xử lý...</p>
+              <p style="font-size:14px;color:var(--body-muted);" id="progPct">0%</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="loading-box">
+      <div class="spinner-border" role="status"></div>
+      <p><i class="bi bi-instagram"></i> Đang thu thập dữ liệu Instagram...</p>
+      <div class="text-muted">Quá trình này có thể mất vài phút</div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    function setMode(mode) {
+      document.getElementById('mode').value = mode;
+      document.querySelectorAll('#modeToggle .btn').forEach(b => {
+        b.classList.toggle('btn-pill', b.dataset.mode === mode);
+        b.classList.toggle('btn-pill-outline', b.dataset.mode !== mode);
+      });
+      document.getElementById('hashtagGroup').style.display = mode === 'hashtag' ? '' : 'none';
+      document.getElementById('usernameGroup').style.display = mode === 'profile' ? '' : 'none';
+    }
+
+    function startCrawl() {
+      document.getElementById('loading').classList.add('show');
+    }
+
+    {% if task_id %}
+    (function poll() {
+      fetch('/api/progress/{{ task_id }}')
+        .then(r => r.json())
+        .then(d => {
+          if (d.error) return;
+          document.getElementById('progBar').style.width = d.percent + '%';
+          document.getElementById('progPct').textContent = d.percent + '%';
+          document.getElementById('progMsg').textContent = d.message || 'Đang xử lý...';
+          if (d.status === 'running') {
+            setTimeout(poll, 1500);
+          } else {
+            document.getElementById('loading').classList.remove('show');
+            if (d.status === 'completed') {
+              document.getElementById('progMsg').innerHTML = '<span style="color:var(--primary);"><i class="bi bi-check-circle-fill"></i> ' + d.message + '</span>';
+            } else {
+              document.getElementById('progMsg').innerHTML = '<span style="color:var(--danger);"><i class="bi bi-exclamation-triangle-fill"></i> ' + (d.message || 'Lỗi') + '</span>';
+            }
+          }
+        });
+    })();
+    {% endif %}
+  </script>
+</body>
+</html>

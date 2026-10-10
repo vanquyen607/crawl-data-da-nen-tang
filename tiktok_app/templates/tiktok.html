@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TikTok Scraper - Data Scraper</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="/"><i class="bi bi-database-gear"></i> Data Scraper</a>
+      <button class="nav-mobile-toggle" onclick="toggleNav()"><i class="bi bi-list"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Trang chủ</a></li>
+        <li><a href="/tiktok" class="active">TikTok</a></li>
+        <li><a href="/instagram">Instagram</a></li>
+        <li><a href="/google">Google</a></li>
+        <li><a href="/maps">Maps</a></li>
+        <li><a href="/facebook">Facebook</a></li>
+        <li><a href="/tools"><i class="bi bi-tools"></i> Tools</a></li>
+        <li><a href="/scheduler"><i class="bi bi-clock-history"></i> Lịch</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sub-nav">
+    <div class="sub-inner">
+      <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+      <div class="sub-actions">
+        <span class="sub-title"><i class="bi bi-music-note-beamed" style="color:#db2777;"></i> TikTok</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <div class="page-header">
+        <h1>TikTok Hashtag Scraper</h1>
+        <p>Thu thập danh sách kênh theo hashtag kèm thông tin chi tiết</p>
+      </div>
+      <div class="tile-grid tile-grid-2" style="gap:56px;">
+        <div class="form-section">
+          <form id="scrapeForm" action="/tiktok/" method="post" onsubmit="startScraping()">
+            <div class="mb-3">
+              <label class="form-label" for="hashtag"><i class="bi bi-hash"></i> Nhập Hashtag</label>
+              <input type="text" class="form-control" id="hashtag" name="hashtag"
+                     placeholder="VD: fyp, xuhuong, marketing..."
+                     value="{{ hashtag or '' }}" required>
+              <div class="form-text">Không cần dấu # ở đầu</div>
+              <input type="hidden" name="offset" id="offset" value="{{ offset or 0 }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="so_luong"><i class="bi bi-sort-numeric-up"></i> Số lượng kênh</label>
+              <input type="number" class="form-control" id="so_luong" name="so_luong"
+                     min="1" max="1000" value="{{ so_luong or 100 }}"
+                     oninput="this.value = Math.min(1000, Math.max(1, parseInt(this.value) || 1))">
+              <div class="form-text">Tối đa 1000 kênh</div>
+            </div>
+            <button type="submit" class="btn btn-pill w-100">
+              <i class="bi bi-cloud-download"></i> Bắt đầu cào
+            </button>
+          </form>
+        </div>
+
+        <div>
+          {% if error %}
+            <div class="alert alert-danger">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+            </div>
+          {% endif %}
+
+          {% if elapsed_time is not none %}
+            <div class="result-card" style="margin-bottom:20px;">
+              <div class="tile-grid tile-grid-2" style="gap:20px;margin-bottom:24px;">
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ record_count }}</div>
+                  <div class="stat-label">Kênh thu thập</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ elapsed_time }}s</div>
+                  <div class="stat-label">Thời gian</div>
+                </div>
+              </div>
+              {% if file_path %}
+                <a href="{{ url_for('tiktok.download_file', filename=file_path) }}"
+                   class="btn btn-pill w-100">
+                  <i class="bi bi-download"></i> Tải file CSV
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if show_load_more %}
+            <div style="margin-top:24px;text-align:center;">
+              <form method="POST" onsubmit="startScraping()">
+                <input type="hidden" name="hashtag" value="{{ hashtag }}">
+                <input type="hidden" name="offset" value="{{ offset + 20 }}">
+                <button type="submit" class="btn btn-pill-outline">
+                  <i class="bi bi-plus-circle"></i> Tải thêm kết quả
+                </button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="loading-box">
+      <div class="spinner-border" role="status"></div>
+      <p><i class="bi bi-music-note-beamed"></i> Đang cào dữ liệu TikTok...</p>
+      <div class="text-muted">Thời gian đã trôi qua: <span id="timer">0</span> giây</div>
+    </div>
+  </div>
+
+  <script>
+    let seconds = 0;
+    let timerInterval;
+
+    function toggleNav() {
+      document.getElementById('navLinks').classList.toggle('open');
+    }
+
+    function startScraping() {
+      document.getElementById("loading").classList.add("show");
+      seconds = 0;
+      timerInterval = setInterval(() => {
+        seconds++;
+        document.getElementById("timer").innerText = seconds;
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

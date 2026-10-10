@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - MAPS_HEADLESS=true
+      - FB_HEADLESS=true
+    volumes:
+      - ./static/downloads:/app/static/downloads
+      - ./cookies:/app/cookies

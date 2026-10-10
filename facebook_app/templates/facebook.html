@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facebook Scraper - Data Scraper</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="/"><i class="bi bi-database-gear"></i> Data Scraper</a>
+      <button class="nav-mobile-toggle" onclick="toggleNav()"><i class="bi bi-list"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Trang chủ</a></li>
+        <li><a href="/tiktok">TikTok</a></li>
+        <li><a href="/instagram">Instagram</a></li>
+        <li><a href="/google">Google</a></li>
+        <li><a href="/maps">Maps</a></li>
+        <li><a href="/facebook" class="active">Facebook</a></li>
+        <li><a href="/tools"><i class="bi bi-tools"></i> Tools</a></li>
+        <li><a href="/scheduler"><i class="bi bi-clock-history"></i> Lịch</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sub-nav">
+    <div class="sub-inner">
+      <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+      <div class="sub-actions">
+        <span class="sub-title"><i class="bi bi-facebook" style="color:#1877f2;"></i> Facebook Scraper</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <div class="page-header">
+        <h1>Facebook Scraper</h1>
+        <p>Cào dữ liệu từ Group / Profile Facebook</p>
+      </div>
+      <div class="tile-grid tile-grid-2" style="gap:56px;">
+        <div class="form-section">
+          <form method="POST" onsubmit="return validateForm()">
+            <div class="mb-3">
+              <label class="form-label"><i class="bi bi-person"></i> Tài khoản Facebook</label>
+              <input type="text" class="form-control" id="email" name="email" placeholder="Email hoặc số điện thoại" required style="margin-bottom:8px;">
+              <input type="password" class="form-control" id="password" name="password" placeholder="Mật khẩu" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label"><i class="bi bi-link-45deg"></i> Đường dẫn Group</label>
+              <input type="url" class="form-control" id="target_url" name="target_url"
+                     placeholder="https://www.facebook.com/groups/..." required>
+              <div class="form-text">VD: https://www.facebook.com/groups/295931577185665</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="keyword"><i class="bi bi-search"></i> Từ khóa tìm kiếm <span class="fw-semibold" style="font-weight:400;color:var(--body-muted);">(tùy chọn)</span></label>
+              <input type="text" class="form-control" id="keyword" name="keyword" placeholder="Để trống nếu muốn lấy tất cả">
+            </div>
+            <div class="mb-3">
+              <label class="form-label"><i class="bi bi-sliders"></i> Tùy chọn nâng cao</label>
+              <div class="tile-grid tile-grid-2" style="gap:10px;">
+                <div class="option-card text-center" onclick="toggleCheckbox('crawl_comments')">
+                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                    <input type="checkbox" name="crawl_comments" id="crawl_comments">
+                    <i class="bi bi-chat-dots" style="color:var(--warning);"></i>
+                    <span>Bình luận</span>
+                  </div>
+                </div>
+                <div class="option-card text-center" onclick="toggleCheckbox('crawl_media')">
+                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                    <input type="checkbox" name="crawl_media" id="crawl_media">
+                    <i class="bi bi-images" style="color:#10b981;"></i>
+                    <span>Ảnh/Video</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="max_posts"><i class="bi bi-sort-numeric-up"></i> Số lượng bài viết</label>
+              <input type="number" class="form-control" id="max_posts" name="max_posts" value="200" min="1" max="9999">
+            </div>
+            <div class="alert alert-info" style="margin-bottom:20px;">
+              <i class="bi bi-info-circle-fill"></i>
+              <span>Tài khoản cần đã tham gia group (nếu cào group) trước khi chạy</span>
+            </div>
+            <button type="submit" class="btn btn-pill w-100" id="submitBtn">
+              <i class="bi bi-cloud-download"></i> Bắt đầu cào dữ liệu
+            </button>
+          </form>
+        </div>
+
+        <div>
+          {% if error %}
+            <div class="alert alert-danger">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+            </div>
+          {% endif %}
+
+          {% if elapsed_time is not none %}
+            <div class="result-card">
+              <div class="tile-grid tile-grid-2" style="gap:20px;margin-bottom:24px;">
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ record_count }}</div>
+                  <div class="stat-label">Bài viết thu thập</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ elapsed_time }}s</div>
+                  <div class="stat-label">Thời gian xử lý</div>
+                </div>
+              </div>
+              {% if file_path %}
+                <a href="{{ url_for('facebook.download_file', filename=file_path) }}"
+                   class="btn btn-pill w-100">
+                  <i class="bi bi-download"></i> Tải file CSV
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="loading-box">
+      <div class="spinner-border" role="status"></div>
+      <p><i class="bi bi-facebook"></i> Đang cào dữ liệu từ Facebook...</p>
+      <div class="progress" style="margin:20px auto 10px;width:200px;">
+        <div class="progress-bar" style="width:100%;"></div>
+      </div>
+      <div class="text-muted">Quá trình này có thể mất vài phút</div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNav() {
+      document.getElementById('navLinks').classList.toggle('open');
+    }
+    function toggleCheckbox(id) {
+      const cb = document.getElementById(id);
+      cb.checked = !cb.checked;
+    }
+    function validateForm() {
+      const url = document.getElementById('target_url').value.trim();
+      if (!url) {
+        alert('Vui lòng nhập đường dẫn Group Facebook');
+        return false;
+      }
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('submitBtn').innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+      document.getElementById('loading').classList.add('show');
+      return true;
+    }
+  </script>
+</body>
+</html>

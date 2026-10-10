@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lịch chạy tự động - Data Scraper</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .sched-card { background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--radius-xl); padding:32px; box-shadow:var(--shadow-sm); }
+    .cron-input { font-family:monospace; letter-spacing:0.1em; }
+    .job-row { display:flex; align-items:center; gap:16px; padding:20px; border-bottom:1px solid var(--divider-soft); }
+    .job-row:last-child { border-bottom:none; }
+    .badge-enabled { background:#e8f5e9; color:#2e7d32; padding:4px 12px; border-radius:var(--radius-pill); font-size:13px; font-weight:500; }
+    .badge-disabled { background:#f5f5f5; color:#999; padding:4px 12px; border-radius:var(--radius-pill); font-size:13px; font-weight:500; }
+  </style>
+</head>
+<body>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="/"><i class="bi bi-database-gear"></i> Data Scraper</a>
+      <button class="nav-mobile-toggle" onclick="toggleNav()"><i class="bi bi-list"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Trang chủ</a></li>
+        <li><a href="/tiktok">TikTok</a></li>
+        <li><a href="/instagram">Instagram</a></li>
+        <li><a href="/google">Google</a></li>
+        <li><a href="/maps">Maps</a></li>
+        <li><a href="/facebook">Facebook</a></li>
+        <li><a href="/tools">Tools</a></li>
+        <li><a href="/scheduler" class="active"><i class="bi bi-clock-history"></i> Lịch</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sub-nav">
+    <div class="sub-inner">
+      <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+      <div class="sub-actions">
+        <span class="sub-title"><i class="bi bi-clock-history"></i> Lịch chạy tự động</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <div class="page-header">
+        <h1>Lịch chạy tự động</h1>
+        <p>Thiết lập lịch tự động thu thập dữ liệu theo giờ</p>
+      </div>
+
+      <div class="tile-grid tile-grid-2" style="gap:56px;">
+        <div class="form-section">
+          <h5 style="margin-bottom:20px;"><i class="bi bi-plus-circle"></i> Tạo lịch mới</h5>
+          <form id="scheduleForm">
+            <div class="mb-3">
+              <label class="form-label">Tên lịch</label>
+              <input type="text" class="form-control" id="schedName" placeholder="VD: Cào TikTok hàng ngày" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Nền tảng</label>
+              <select class="form-control" id="schedPlatform">
+                <option value="tiktok">TikTok</option>
+                <option value="instagram">Instagram</option>
+                <option value="google">Google Search</option>
+                <option value="maps">Google Maps</option>
+              </select>
+            </div>
+            <div class="mb-3" id="paramGroup">
+              <label class="form-label">Tham số</label>
+              <input type="text" class="form-control" id="schedParam" placeholder="Hashtag / từ khóa tìm kiếm" required>
+              <div class="form-text">TikTok/Instagram: hashtag, Google/Maps: từ khóa</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Cron Expression</label>
+              <input type="text" class="form-control cron-input" id="schedCron" value="0 8 * * *" placeholder="phút giờ ngày tháng thứ">
+              <div class="form-text">Định dạng: <code>phút giờ ngày tháng thứ</code>. VD: <code>0 8 * * *</code> = 8h sáng mỗi ngày, <code>30 9 * * 1</code> = 9h30 sáng thứ 2</div>
+            </div>
+            <button type="submit" class="btn btn-pill w-100"><i class="bi bi-floppy"></i> Lưu lịch</button>
+          </form>
+        </div>
+
+        <div class="sched-card">
+          <h5 style="margin-bottom:20px;"><i class="bi bi-list-check"></i> Danh sách lịch</h5>
+          <div id="jobList">
+            {% if jobs %}
+              {% for j in jobs %}
+              <div class="job-row" id="job-{{ j.id }}">
+                <div style="flex:1;">
+                  <div style="font-weight:600;font-size:17px;">{{ j.name }}</div>
+                  <div style="font-size:14px;color:var(--body-muted);margin-top:4px;">
+                    {{ j.platform|upper }} · <code>{{ j.cron }}</code>
+                    {% if j.params.get('hashtag') %} · #{{ j.params.get('hashtag') }}{% endif %}
+                    {% if j.params.get('keyword') %} · {{ j.params.get('keyword') }}{% endif %}
+                  </div>
+                </div>
+                <span class="{{ 'badge-enabled' if j.enabled else 'badge-disabled' }}">{{ 'Đang chạy' if j.enabled else 'Đã tắt' }}</span>
+                <button class="btn btn-utility" onclick="toggleJob('{{ j.id }}')" style="padding:6px 14px;font-size:13px;">
+                  <i class="bi {{ 'bi-pause-fill' if j.enabled else 'bi-play-fill' }}"></i>
+                </button>
+                <button class="btn btn-pearl" onclick="deleteJob('{{ j.id }}')" style="padding:6px 14px;font-size:13px;color:var(--danger);">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div style="text-align:center;padding:40px 0;color:var(--body-muted);">
+                <i class="bi bi-calendar-plus" style="font-size:36px;display:block;margin-bottom:12px;opacity:0.4;"></i>
+                <p>Chưa có lịch nào. Tạo lịch mới bên cạnh!</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }
+
+    document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById('schedName').value,
+        platform: document.getElementById('schedPlatform').value,
+        cron: document.getElementById('schedCron').value,
+        params: {}
+      };
+      const pv = document.getElementById('schedParam').value;
+      if (data.platform === 'tiktok' || data.platform === 'instagram') {
+        data.params.hashtag = pv;
+        data.params.so_luong = 100;
+        if (data.platform === 'instagram') data.params.max_items = 50;
+      } else {
+        data.params.keyword = pv;
+        data.params.num_results = 30;
+        if (data.platform === 'maps') data.params.max_results = 20;
+      }
+      fetch('/scheduler/api/create', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      }).then(r => r.json()).then(d => {
+        if (d.ok) location.reload();
+      });
+    });
+
+    function toggleJob(id) {
+      fetch(`/scheduler/api/toggle/${id}`, {method: 'POST'})
+        .then(r => r.json()).then(() => location.reload());
+    }
+
+    function deleteJob(id) {
+      if (!confirm('Xóa lịch này?')) return;
+      fetch(`/scheduler/api/delete/${id}`, {method: 'POST'})
+        .then(r => r.json()).then(() => location.reload());
+    }
+  </script>
+</body>
+</html>

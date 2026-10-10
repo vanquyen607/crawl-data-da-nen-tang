@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Google Scraper - Data Scraper</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="/"><i class="bi bi-database-gear"></i> Data Scraper</a>
+      <button class="nav-mobile-toggle" onclick="toggleNav()"><i class="bi bi-list"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Trang chủ</a></li>
+        <li><a href="/tiktok">TikTok</a></li>
+        <li><a href="/instagram">Instagram</a></li>
+        <li><a href="/google" class="active">Google</a></li>
+        <li><a href="/maps">Maps</a></li>
+        <li><a href="/facebook">Facebook</a></li>
+        <li><a href="/tools"><i class="bi bi-tools"></i> Tools</a></li>
+        <li><a href="/scheduler"><i class="bi bi-clock-history"></i> Lịch</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sub-nav">
+    <div class="sub-inner">
+      <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
+      <div class="sub-actions">
+        <span class="sub-title"><i class="bi bi-google" style="color:#0284c7;"></i> Google Search</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <div class="page-header">
+        <h1>Google Search</h1>
+        <p>Nhập từ khóa hoặc tải file Excel/CSV để tìm kiếm và lấy thông tin liên hệ</p>
+      </div>
+      <div class="tile-grid tile-grid-2" style="gap:56px;">
+        <div class="form-section">
+          <form method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+            <div class="mb-3">
+              <label class="form-label" for="query"><i class="bi bi-keyboard"></i> Nhập từ khóa</label>
+              <input type="text" class="form-control" id="query" name="query"
+                     placeholder="VD: công ty XYZ, đại lý bảo hiểm... "
+                     value="{{ request.form.query if request.form.query else '' }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="file"><i class="bi bi-file-earmark-spreadsheet"></i> Hoặc tải file (.csv, .xlsx)</label>
+              <input type="file" class="form-control" id="file" name="file" accept=".csv,.xlsx" style="padding-top:12px;padding-bottom:12px;height:auto;">
+              <div class="form-text">Mỗi dòng là một từ khóa</div>
+            </div>
+            <button type="submit" class="btn btn-pill w-100">
+              <i class="bi bi-search"></i> Bắt đầu tìm kiếm
+            </button>
+          </form>
+        </div>
+
+        <div>
+          {% if error %}
+            <div class="alert alert-danger">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+            </div>
+          {% endif %}
+
+          {% if elapsed_time is not none %}
+            <div class="result-card">
+              <div class="tile-grid tile-grid-2" style="gap:20px;margin-bottom:24px;">
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ record_count }}</div>
+                  <div class="stat-label">Kết quả</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" style="color:var(--primary);">{{ elapsed_time }}s</div>
+                  <div class="stat-label">Thời gian</div>
+                </div>
+              </div>
+              {% if generated_files %}
+                <p class="caption-strong" style="margin-bottom:12px;"><i class="bi bi-file-earmark-excel"></i> File Excel đã tạo:</p>
+                <ul class="list-unstyled">
+                  {% for f in generated_files %}
+                    <li style="margin-bottom:10px;">
+                      <a href="{{ url_for('google.download_file', filename=f) }}" class="result-link">
+                        <i class="bi bi-download"></i> {{ f }}
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="loading-box">
+      <div class="spinner-border" role="status"></div>
+      <p><i class="bi bi-google"></i> Đang tìm kiếm và xử lý dữ liệu...</p>
+      <div class="text-muted">Vui lòng chờ trong giây lát</div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNav() {
+      document.getElementById('navLinks').classList.toggle('open');
+    }
+    function showLoading() {
+      document.getElementById("loading").classList.add("show");
+    }
+    {% if download_filename %}
+      window.onload = function() {
+        document.getElementById("loading").classList.remove("show");
+        var a = document.createElement("a");
+        a.href = "{{ url_for('google.download_file', filename=download_filename) }}";
+        a.download = "{{ download_filename }}";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+    {% endif %}
+  </script>
+</body>
+</html>

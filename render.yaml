@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: tiktok-google-scraper
+    env: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: MAPS_HEADLESS
+        value: "true"
+      - key: FB_HEADLESS
+        value: "true"
