@@ -17,5 +17,6 @@ playwright-stealth
 openpyxl
 python-dotenv
 apscheduler
+pytest
 git+https://github.com/AtuboDad/playwright_stealth.git
 

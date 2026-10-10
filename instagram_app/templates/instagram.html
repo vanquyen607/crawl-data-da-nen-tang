@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cào dữ liệu Instagram theo hashtag hoặc profile với tiến trình realtime.">
   <title>Instagram Scraper - Data Scraper</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -25,7 +26,7 @@
     </div>
   </nav>
 
-  <div class="sub-nav">
+  <div class="sub-nav accent-instagram">
     <div class="sub-inner">
       <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
       <div class="sub-actions">
@@ -34,14 +35,15 @@
     </div>
   </div>
 
+  <main id="main">
   <section class="tile tile-light">
     <div class="tile-inner">
       <div class="page-header">
         <h1>Instagram Scraper</h1>
         <p>Thu thập dữ liệu từ Instagram theo hashtag hoặc profile</p>
-        <div class="alert" style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:12px;padding:16px;margin-top:16px;">
-          <strong><i class="bi bi-info-circle"></i> Yêu cầu đăng nhập:</strong>
-          Instagram yêu cầu tài khoản để scrape. Nhập thông tin bên dưới.
+        <div class="alert alert-warning" style="margin-top:16px;">
+          <i class="bi bi-shield-lock"></i>
+          <span><strong>Yêu cầu đăng nhập:</strong> Instagram yêu cầu tài khoản để scrape. Nhập thông tin bên dưới.</span>
         </div>
       </div>
       <div class="tile-grid tile-grid-2" style="gap:56px;">
@@ -95,7 +97,7 @@
 
           {% if task_id %}
             <div class="result-card" id="progressCard">
-              <h5 style="margin-bottom:16px;"><i class="bi bi-instagram" style="color:#e4405f;"></i> {{ label }}</h5>
+              <h2 class="sec-title" style="margin-bottom:16px;"><i class="bi bi-instagram" style="color:#e4405f;"></i> {{ label }}</h2>
               <div class="progress" style="height:6px;background:var(--divider-soft);">
                 <div class="progress-bar" id="progBar" style="width:0%;background:var(--primary);"></div>
               </div>
@@ -115,6 +117,8 @@
       <div class="text-muted">Quá trình này có thể mất vài phút</div>
     </div>
   </div>
+
+  </main>
 
   <script>
     function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }

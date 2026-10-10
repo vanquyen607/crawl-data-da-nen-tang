@@ -42,14 +42,15 @@ Headless flags: `FB_HEADLESS=true` (default false), `MAPS_HEADLESS=true` (defaul
 
 ## Design system
 
-Apple-inspired design system (`DESIGN-apple.md`). Key tokens:
-- **Primary**: Action Blue `#0066cc` — single accent for every interactive element
-- **Nav**: True black `#000` global nav (44px) + frosted glass sub-nav (52px)
-- **Typography**: SF Pro Display/Text via `system-ui`; 56px hero, 40px display, 17px body
+"Apple Ops" — chassis Apple, character custom (`DESIGN-apple.md`). Key tokens:
+- **Primary**: Action Blue `#0066cc` (dark: `#2997ff`) — the ONLY interactive color; platform colors (TikTok pink, Instagram red, …) are identity accents only
+- **Nav**: True black `#000` global nav (44px) + frosted glass sub-nav (52px) with per-platform accent line
+- **Typography**: Be Vietnam Pro (display+body) + IBM Plex Mono (eyebrows/data); 56px hero, 40px h2, 17px body; `.sec-title` = h2 with h5 sizing
 - **Buttons**: Pill `9999px` for primary actions, `8px` rounded for utility, `18px` for cards
-- **Tiles**: Full-bleed sections alternating light/parchment/dark (80px padding, 0 radius)
-- **Shadow**: None on UI — product shadow only (`rgba(0,0,0,0.22) 3px 5px 30px`)
+- **Tiles**: Full-bleed sections alternating light/parchment/dark (80px padding); homepage dashboard on `tile-dark`
+- **Atmosphere**: Grain overlay + hero glow/dot grid; motion (riseIn, stagger, hover lift, count-up, IntersectionObserver reveal)
 - **Forms**: Pill-shaped inputs (44px height), thin hairline borders
+- **A11y**: every page has `<main id="main">`, meta description, sequential headings (h1→h2→h3; h5 replaced by h2.sec-title). Lighthouse desktop on `/`: 100/100/100/100 (a11y/BP/SEO). Muted text tokens must keep ≥4.5:1 on `#f5f5f7` (e.g. `--ink-muted-48: #67676d`); platform badge text darkens via `color-mix(... 65%, #000)`
 - **Responsive**: Breakpoints at 1440, 1068, 833, 734, 640, 419px
 
 All templates in `templates/` use the Apple design CSS (`static/style.css`). Bootstrap removed entirely.
@@ -84,7 +85,8 @@ All templates in `templates/` use the Apple design CSS (`static/style.css`). Boo
 
 ## Important quirks
 
-- **No tests** in the repo — no test framework, no test files.
+- **Tests**: pytest suite in `tests/` — covers `progress_tracker`, Flask API endpoints, and tools merge/dedup. No browser/scraping tests. Run with `python -m pytest tests -q`.
+- **Testing gotcha**: `app.py` re-wraps `sys.stdout`/`sys.stderr` on import (line 6-7), which closes pytest's capture buffer. `tests/conftest.py` imports `app` once at module level and keeps references to the wrappers — do not move that import into a fixture.
 - **Chrome binary detection**: Facebook Selenium module searches multiple paths then falls back to Playwright's bundled Chromium (`ms-playwright/`).
 - **Facebook login**: Tries cookie cache first. If cookies fail, does full login. If login encounters checkpoint/captcha, falls back to headed mode for manual intervention (180s timeout).
 - **Downloaded data is gitignored**: `static/downloads/*` and `cookies/*` (except `.gitkeep`).

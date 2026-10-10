@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gộp file CSV, xóa dữ liệu trùng lặp, xuất JSON và REST API cho dữ liệu đã thu thập.">
   <title>Công cụ dữ liệu - Data Scraper</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -27,7 +28,7 @@
     </div>
   </nav>
 
-  <div class="sub-nav">
+  <div class="sub-nav accent-tools">
     <div class="sub-inner">
       <a href="/" class="back-link" style="margin:0;"><i class="bi bi-arrow-left"></i> Trang chủ</a>
       <div class="sub-actions">
@@ -36,6 +37,7 @@
     </div>
   </div>
 
+  <main id="main">
   <section class="tile tile-light">
     <div class="tile-inner">
       <div class="page-header">
@@ -46,22 +48,22 @@
       <div class="tile-grid tile-grid-2" style="gap:56px;">
         <!-- Merge & Dedup -->
         <div class="form-section">
-          <h5 style="margin-bottom:20px;"><i class="bi bi-files"></i> Gộp & Xóa trùng</h5>
+          <h2 class="sec-title" style="margin-bottom:20px;"><i class="bi bi-files"></i> Gộp & Xóa trùng</h2>
           <div class="mb-3">
-            <label class="form-label">Chọn file cần gộp</label>
+            <span class="form-label">Chọn file cần gộp</span>
             <div id="fileCheckList" style="max-height:240px;overflow-y:auto;border:1px solid var(--hairline);border-radius:var(--radius-lg);padding:8px;">
               <div style="text-align:center;padding:20px;color:var(--body-muted);" id="fileListLoading"><i class="bi bi-hourglass-split"></i> Đang tải...</div>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label">Cột để xóa trùng (tùy chọn)</label>
+            <label class="form-label" for="dedupCol">Cột để xóa trùng (tùy chọn)</label>
             <select class="form-control" id="dedupCol">
               <option value="">-- Không xóa trùng --</option>
             </select>
             <div class="form-text">Chọn cột để loại bỏ các dòng trùng lặp</div>
           </div>
           <div class="mb-3">
-            <label class="form-label">Tên file xuất</label>
+            <label class="form-label" for="outputName">Tên file xuất</label>
             <input type="text" class="form-control" id="outputName" value="merged_data" placeholder="Tên file không dấu">
           </div>
           <button class="btn btn-pill w-100" onclick="mergeFiles()" id="mergeBtn">
@@ -72,11 +74,11 @@
 
         <!-- Export JSON -->
         <div class="form-section">
-          <h5 style="margin-bottom:20px;"><i class="bi bi-filetype-json"></i> Xuất JSON / API</h5>
+          <h2 class="sec-title" style="margin-bottom:20px;"><i class="bi bi-filetype-json"></i> Xuất JSON / API</h2>
           <p style="color:var(--body-muted);margin-bottom:16px;">Lấy dữ liệu qua REST API hoặc tải file JSON</p>
 
           <div class="mb-3">
-            <label class="form-label">File dữ liệu</label>
+            <label class="form-label" for="exportFile">File dữ liệu</label>
             <select class="form-control" id="exportFile">
               <option value="">-- Chọn file --</option>
             </select>
@@ -87,16 +89,18 @@
             <button class="btn btn-pill-outline flex-grow-1" onclick="copyAPIURL()"><i class="bi bi-link-45deg"></i> Copy API URL</button>
           </div>
 
-          <div style="background:var(--canvas-parchment);border-radius:var(--radius-lg);padding:16px;">
-            <p class="caption-strong" style="margin-bottom:8px;">API Endpoints:</p>
-            <code style="display:block;font-size:14px;margin-bottom:8px;word-break:break-all;">GET /api/files</code>
-            <code style="display:block;font-size:14px;margin-bottom:8px;word-break:break-all;">GET /api/file/&lt;filename&gt;</code>
-            <code style="display:block;font-size:14px;word-break:break-all;">GET /api/file/&lt;filename&gt;/json</code>
+          <div class="code-block">
+            <div class="c-comment"># API Endpoints</div>
+            <div><span class="c-method">GET</span> /api/files</div>
+            <div><span class="c-method">GET</span> /api/file/&lt;filename&gt;</div>
+            <div><span class="c-method">GET</span> /api/file/&lt;filename&gt;/json</div>
           </div>
         </div>
       </div>
     </div>
   </section>
+
+  </main>
 
   <script>
     function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }
@@ -110,7 +114,10 @@
       ]).then(([toolsFiles, apiFiles]) => {
         const merged = [...toolsFiles];
         apiFiles.forEach(af => {
-          if (!merged.find(mf => mf.ten === af.ten)) merged.push(af);
+          const ten = af.ten || af.name;
+          if (ten && !merged.find(mf => (mf.ten || mf.name) === ten)) {
+            merged.push({ ...af, ten });
+          }
         });
         allFiles = merged;
 
